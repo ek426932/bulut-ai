@@ -11,14 +11,22 @@ export async function POST(req: Request) {
   try {
     const contentType = req.headers.get("content-type") || "";
     let body: Record<string, any> = {};
+    let resimUrl = "";
 
     if (contentType.includes("multipart/form-data")) {
       const fd = await req.formData();
-      fd.forEach((val, key) => {
-        if (typeof val === "string") body[key] = val;
-      });
+      for (const [key, val] of fd.entries()) {
+        if (val instanceof File && val.size > 0) {
+          const buf = Buffer.from(await val.arrayBuffer());
+          const mime = val.type || "image/jpeg";
+          resimUrl = `data:${mime};base64,${buf.toString("base64")}`;
+        } else if (typeof val === "string") {
+          body[key] = val;
+        }
+      }
     } else {
       body = await req.json();
+      resimUrl = body.resim_url || "";
     }
 
     const newCar = {
@@ -41,7 +49,7 @@ export async function POST(req: Request) {
       yakit_tuketimi_ortalama: Number(body.yakit_tuketimi_ortalama) || 5.8,
       bakim_parca_maliyeti: body.bakim_parca_maliyeti || "Orta",
       sehir: body.sehir || "İstanbul",
-      gorsel_url: body.gorsel_url || "",
+      resim_url: resimUrl,
       aciklama: body.aciklama || "Kullanıcı tarafından eklenen güncel ilan."
     };
 
