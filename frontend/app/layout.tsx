@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Bulut AI — Sesli Komut & Akıllı Araç Karşılaştırma",
+  title: "Bulut AI | Akıllı Araç Asistanı",
   description: "Yapay zeka ve sesli komut destekli Türkiye ikinci el araç karşılaştırma ve ekspertiz platformu",
 };
 
