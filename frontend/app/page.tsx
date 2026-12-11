@@ -145,7 +145,27 @@ export default function Home() {
         cache: "no-store",
       });
       const data = await res.json();
-      setAllCars(data.araclar || []);
+      const baseCars: CarItem[] = data.araclar || [];
+      try {
+        const addedRaw = localStorage.getItem("bulut_added_cars");
+        const deletedRaw = localStorage.getItem("bulut_deleted_ids");
+        const photosRaw = localStorage.getItem("bulut_car_photos");
+
+        const addedCars: CarItem[] = addedRaw ? JSON.parse(addedRaw) : [];
+        const deletedIds: number[] = deletedRaw ? JSON.parse(deletedRaw) : [];
+        const photoMap: Record<string, string> = photosRaw ? JSON.parse(photosRaw) : {};
+
+        const merged = [...addedCars, ...baseCars]
+          .filter((c) => !deletedIds.includes(c.id))
+          .map((c) => {
+            const key = `${c.marka.toLowerCase()}_${c.model.toLowerCase()}`;
+            return photoMap[key] ? { ...c, resim_url: photoMap[key] } : c;
+          });
+
+        setAllCars(merged);
+      } catch {
+        setAllCars(baseCars);
+      }
     } catch (err) {
       setErrorMsg("Backend sunucusuna bağlanılamadı. Uvicorn'un çalıştığından emin olun.");
     }
@@ -165,6 +185,18 @@ export default function Home() {
     }
 
     setAllCars((prev) => prev.filter((c) => c.id !== carId));
+    try {
+      const deletedRaw = localStorage.getItem("bulut_deleted_ids");
+      const deletedIds: number[] = deletedRaw ? JSON.parse(deletedRaw) : [];
+      if (!deletedIds.includes(carId)) {
+        localStorage.setItem("bulut_deleted_ids", JSON.stringify([...deletedIds, carId]));
+      }
+      const addedRaw = localStorage.getItem("bulut_added_cars");
+      if (addedRaw) {
+        const addedCars = JSON.parse(addedRaw).filter((c: any) => c.id !== carId);
+        localStorage.setItem("bulut_added_cars", JSON.stringify(addedCars));
+      }
+    } catch {}
     setAiCars((prev) => prev.filter((c) => c.id !== carId));
     setCompareList((prev) => prev.filter((c) => c.id !== carId));
     setSelectedCarModal((prev) => (prev && prev.id === carId ? null : prev));
@@ -277,9 +309,18 @@ export default function Home() {
 
       setAllCars((prev) => updateList(prev));
       setAiCars((prev) => updateList(prev));
-      setSelectedCarModal((prev) =>
-        prev ? { ...prev, resim_url: data.resim_url } : null
-      );
+      setSelectedCarModal((prev) => {
+        if (prev && data.resim_url) {
+          try {
+            const photosRaw = localStorage.getItem("bulut_car_photos");
+            const photoMap = photosRaw ? JSON.parse(photosRaw) : {};
+            const key = `${prev.marka.toLowerCase()}_${prev.model.toLowerCase()}`;
+            photoMap[key] = data.resim_url;
+            localStorage.setItem("bulut_car_photos", JSON.stringify(photoMap));
+          } catch {}
+        }
+        return prev ? { ...prev, resim_url: data.resim_url } : null;
+      });
     } catch (err: any) {
       alert(err.message || "Yükleme sırasında hata oluştu.");
     } finally {
@@ -311,6 +352,11 @@ export default function Home() {
       const data = await res.json();
 
       setAllCars((prev) => [data.arac, ...prev]);
+      try {
+        const addedRaw = localStorage.getItem("bulut_added_cars");
+        const addedCars = addedRaw ? JSON.parse(addedRaw) : [];
+        localStorage.setItem("bulut_added_cars", JSON.stringify([data.arac, ...addedCars]));
+      } catch {}
       setAiMode(false);
       setActiveFilter("Tümü");
       setShowAddModal(false);
