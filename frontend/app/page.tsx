@@ -151,6 +151,25 @@ export default function Home() {
     }
   };
 
+  
+  const handleDeleteCar = async (carId: number, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    if (!window.confirm("Bu araç ilanını silmek istediğinize emin misiniz?")) return;
+
+    try {
+      await fetch(`${API_BASE_URL}/api/cars?id=${carId}`, {
+        method: "DELETE",
+      });
+    } catch {
+      // Sunucu yaniti beklenmeden yerel state guncellenir
+    }
+
+    setAllCars((prev) => prev.filter((c) => c.id !== carId));
+    setAiCars((prev) => prev.filter((c) => c.id !== carId));
+    setCompareList((prev) => prev.filter((c) => c.id !== carId));
+    setSelectedCarModal((prev) => (prev && prev.id === carId ? null : prev));
+  };
+
   const calculateAnnualFuelCost = (car: CarItem, km: number) => {
     const unitPrice = FUEL_UNIT_PRICES[car.yakit] ?? 46;
     const per100Km = car.yakit_tuketimi_ortalama * unitPrice;
@@ -899,6 +918,14 @@ export default function Home() {
                           </>
                         )}
                       </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteCar(car.id, e)}
+                      title="İlanı Sil"
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500 hover:text-white transition"
+                    >
+                      Sil
+                    </button>
                     </div>
                   </div>
                 );
@@ -1301,7 +1328,14 @@ export default function Home() {
                     {selectedCarModal.kasa_tipi}
                   </span>
                   <h3 className="text-2xl font-extrabold text-white">
-                    {selectedCarModal.marka} {selectedCarModal.model}{" "}
+                    {selectedCarModal.marka} {selectedCarModal.model}
+                <button
+                  type="button"
+                  onClick={() => handleDeleteCar(selectedCarModal.id)}
+                  className="ml-3 px-3 py-1 rounded-lg text-xs font-semibold bg-red-600/20 text-red-400 border border-red-500/40 hover:bg-red-600 hover:text-white transition"
+                >
+                  İlanı Sil
+                </button>{" "}
                     {selectedCarModal.paket}
                   </h3>
                 </div>

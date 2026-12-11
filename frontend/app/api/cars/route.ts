@@ -59,3 +59,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ detail: e?.message || "Araç eklenemedi." }, { status: 400 });
   }
 }
+
+
+export async function DELETE(req: Request) {
+  try {
+    const { searchParams } = new URL(req.url);
+    let id = Number(searchParams.get("id"));
+    if (!id) {
+      const body = await req.json().catch(() => ({}));
+      id = Number(body.id);
+    }
+    if (!id) {
+      return NextResponse.json({ detail: "Silinecek araç ID bulunamadı." }, { status: 400 });
+    }
+    runtimeCars = runtimeCars.filter((c) => Number(c.id) !== id);
+    return NextResponse.json({ mesaj: "İlan başarıyla silindi.", id });
+  } catch (e: any) {
+    return NextResponse.json({ detail: e?.message || "Araç silinemedi." }, { status: 400 });
+  }
+}
