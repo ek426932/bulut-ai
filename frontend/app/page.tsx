@@ -103,7 +103,7 @@ export default function Home() {
   const [allCars, setAllCars] = useState<CarItem[]>([]);
   const [activeFilter, setActiveFilter] = useState("Tümü");
   const [detailFilters, setDetailFilters] = useState<FilterState>(INITIAL_FILTERS);
-  const [showFilterPanel, setShowFilterPanel] = useState(true);
+  const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [visibleCount, setVisibleCount] = useState(24);
   const [compareList, setCompareList] = useState<CarItem[]>([]);
   const [annualKm, setAnnualKm] = useState<number>(15000);
