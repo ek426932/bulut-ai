@@ -1,4 +1,5 @@
 "use client";
+import CarDamageDiagram, { DamageMap, summarizeDamageMap, parseDamageTextToMap } from "@/components/CarDamageDiagram";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
@@ -137,6 +138,7 @@ export default function Home() {
   const [newCarHasar, setNewCarHasar] = useState("Hatasız");
   const [newCarDetay, setNewCarDetay] = useState("Değişen ve boyalı parça yok");
   const [newCarBakim, setNewCarBakim] = useState("Orta");
+  const [newCarDamageMap, setNewCarDamageMap] = useState<DamageMap>({});
   const [savingNewCar, setSavingNewCar] = useState(false);
 
   const recognitionRef = useRef<any>(null);
@@ -1713,6 +1715,16 @@ export default function Home() {
                   value={newCarDetay}
                   onChange={(e) => setNewCarDetay(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div className="col-span-2">
+                <CarDamageDiagram
+                  value={newCarDamageMap}
+                  onChange={(nextMap) => {
+                    setNewCarDamageMap(nextMap);
+                    const summary = summarizeDamageMap(nextMap);
+                    setNewCarDetay(summary);
+                  }}
                 />
               </div>
 </div>
