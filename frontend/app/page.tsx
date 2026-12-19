@@ -1,4 +1,5 @@
 "use client";
+import FilterPanel, { FilterState, INITIAL_FILTERS } from "@/components/FilterPanel";
 import CarDamageDiagram, { DamageMap, summarizeDamageMap, parseDamageTextToMap } from "@/components/CarDamageDiagram";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
@@ -100,6 +101,8 @@ export default function Home() {
   const [aiCars, setAiCars] = useState<CarItem[]>([]);
   const [allCars, setAllCars] = useState<CarItem[]>([]);
   const [activeFilter, setActiveFilter] = useState("Tümü");
+  const [detailFilters, setDetailFilters] = useState<FilterState>(INITIAL_FILTERS);
+  const [showFilterPanel, setShowFilterPanel] = useState(true);
   const [visibleCount, setVisibleCount] = useState(24);
   const [compareList, setCompareList] = useState<CarItem[]>([]);
   const [annualKm, setAnnualKm] = useState<number>(15000);
@@ -209,6 +212,35 @@ export default function Home() {
     setAiCars((prev) => prev.filter((c) => c.id !== carId));
     setCompareList((prev) => prev.filter((c) => c.id !== carId));
     setSelectedCarModal((prev) => (prev && prev.id === carId ? null : prev));
+  };
+
+  
+  const applyDetailFilters = (cars: CarItem[]) => {
+    const filtered = cars.filter((c) => {
+      if (detailFilters.search.trim()) {
+        const q = detailFilters.search.toLowerCase();
+        const hay = `${c.marka} ${c.model} ${c.paket || ""} ${c.sehir || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      if (detailFilters.minPrice && c.fiyat < Number(detailFilters.minPrice)) return false;
+      if (detailFilters.maxPrice && c.fiyat > Number(detailFilters.maxPrice)) return false;
+      if (detailFilters.minYear && c.yil < Number(detailFilters.minYear)) return false;
+      if (detailFilters.maxYear && c.yil > Number(detailFilters.maxYear)) return false;
+      if (detailFilters.minKm && c.kilometre < Number(detailFilters.minKm)) return false;
+      if (detailFilters.maxKm && c.kilometre > Number(detailFilters.maxKm)) return false;
+      if (detailFilters.yakit !== "Tümü" && c.yakit !== detailFilters.yakit) return false;
+      if (detailFilters.vites !== "Tümü" && c.vites !== detailFilters.vites) return false;
+      if (detailFilters.kasa_tipi !== "Tümü" && c.kasa_tipi !== detailFilters.kasa_tipi) return false;
+      if (detailFilters.hasar_durumu !== "Tümü" && c.hasar_durumu !== detailFilters.hasar_durumu) return false;
+      return true;
+    });
+
+    const sorted = [...filtered];
+    if (detailFilters.sortBy === "price_asc") sorted.sort((a, b) => a.fiyat - b.fiyat);
+    else if (detailFilters.sortBy === "price_desc") sorted.sort((a, b) => b.fiyat - a.fiyat);
+    else if (detailFilters.sortBy === "year_desc") sorted.sort((a, b) => b.yil - a.yil);
+    else if (detailFilters.sortBy === "km_asc") sorted.sort((a, b) => a.kilometre - b.kilometre);
+    return sorted;
   };
 
   const calculateAnnualFuelCost = (car: CarItem, km: number) => {
@@ -796,7 +828,15 @@ export default function Home() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <FilterPanel
+          filters={detailFilters}
+          onChange={setDetailFilters}
+          onReset={() => setDetailFilters(INITIAL_FILTERS)}
+          resultCount={applyDetailFilters(displayedCars).length}
+          isOpen={showFilterPanel}
+          onToggle={() => setShowFilterPanel((v) => !v)}
+        />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
@@ -807,7 +847,7 @@ export default function Home() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {displayedCars.map((car) => {
+              {applyDetailFilters(displayedCars).map((car) => {
                 const isSelected = compareList.some((c) => c.id === car.id);
                 const priceDiff = car.piyasa_ortalama_fiyati - car.fiyat;
 
