@@ -1,3 +1,4 @@
+import { isServerAdmin } from "@/lib/adminAuth";
 import { NextResponse } from "next/server";
 import { Redis } from "@upstash/redis";
 
@@ -40,6 +41,10 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (!(await isServerAdmin())) {
+    return NextResponse.json({ detail: "Bu işlem için yönetici girişi gereklidir." }, { status: 401 });
+  }
+
   try {
     const contentType = req.headers.get("content-type") || "";
     let body: Record<string, any> = {};
@@ -96,6 +101,10 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  if (!(await isServerAdmin())) {
+    return NextResponse.json({ detail: "Bu işlem için yönetici girişi gereklidir." }, { status: 401 });
+  }
+
   try {
     const { searchParams } = new URL(req.url);
     let id = Number(searchParams.get("id"));
