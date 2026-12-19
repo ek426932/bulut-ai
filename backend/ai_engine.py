@@ -10,7 +10,7 @@ load_dotenv()
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
-# Yoğunluk (503) anında sırayla denenecek model zinciri
+
 FALLBACK_MODELS = [
     "gemini-3.5-flash-lite",
     "gemini-2.5-flash",
