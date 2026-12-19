@@ -1,4 +1,5 @@
 "use client";
+import ToastContainer, { ToastItem } from "@/components/ToastContainer";
 import FilterPanel, { FilterState, INITIAL_FILTERS } from "@/components/FilterPanel";
 import CarDamageDiagram, { DamageMap, summarizeDamageMap, parseDamageTextToMap } from "@/components/CarDamageDiagram";
 
@@ -109,12 +110,21 @@ export default function Home() {
   const [adminPassword, setAdminPassword] = useState("");
   const [adminError, setAdminError] = useState("");
 
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const showToast = (message: string, type: "success" | "error" | "info" = "info") => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3500);
+  };
+
   useEffect(() => {
-    try {
-      if (localStorage.getItem("bulut_is_admin") === "1") {
-        setIsAdmin(true);
-      }
-    } catch {}
+    fetch("/api/admin/me")
+      .then((r) => r.json())
+      .then((d) => setIsAdmin(Boolean(d.isAdmin)))
+      .catch(() => setIsAdmin(false));
   }, []);
 
   const handleAdminLogin = async (e: React.FormEvent) => {
@@ -129,7 +139,7 @@ export default function Home() {
       const data = await res.json();
       if (res.ok && data.ok) {
         setIsAdmin(true);
-        localStorage.setItem("bulut_is_admin", "1");
+        showToast("Yönetici girişi başarılı.", "success");
         setShowAdminModal(false);
         setAdminPassword("");
       } else {
@@ -140,9 +150,10 @@ export default function Home() {
     }
   };
 
-  const handleAdminLogout = () => {
+  const handleAdminLogout = async () => {
+    await fetch("/api/admin/logout", { method: "POST" }).catch(() => {});
     setIsAdmin(false);
-    localStorage.removeItem("bulut_is_admin");
+    showToast("Yönetici oturumu kapatıldı.", "info");
   };
   const [visibleCount, setVisibleCount] = useState(24);
   const [compareList, setCompareList] = useState<CarItem[]>([]);
@@ -1934,6 +1945,10 @@ export default function Home() {
         </div>
       )}
 
+          <ToastContainer
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+      />
     </div>
   );
 }
