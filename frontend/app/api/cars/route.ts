@@ -1,10 +1,42 @@
 import { NextResponse } from "next/server";
-import carsData from "@/data/cars.json";
+import { Redis } from "@upstash/redis";
 
-let runtimeCars: any[] = [];
+const REDIS_KEY = "bulut_ai_cars";
+
+function getRedis() {
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return null;
+  return new Redis({ url, token });
+}
+
+let fallbackCars: any[] = [];
+
+async function loadCars(): Promise<any[]> {
+  const redis = getRedis();
+  if (redis) {
+    const data = await redis.get<any[]>(REDIS_KEY);
+    return Array.isArray(data) ? data : [];
+  }
+  return fallbackCars;
+}
+
+async function saveCars(cars: any[]): Promise<void> {
+  const redis = getRedis();
+  if (redis) {
+    await redis.set(REDIS_KEY, cars);
+  } else {
+    fallbackCars = cars;
+  }
+}
 
 export async function GET() {
-  return NextResponse.json({ araclar: runtimeCars, toplam: runtimeCars.length });
+  try {
+    const araclar = await loadCars();
+    return NextResponse.json({ araclar, toplam: araclar.length });
+  } catch (e: any) {
+    return NextResponse.json({ araclar: [], toplam: 0, detail: e?.message });
+  }
 }
 
 export async function POST(req: Request) {
@@ -45,7 +77,7 @@ export async function POST(req: Request) {
       kilometre: Number(body.kilometre) || 45000,
       hasar_durumu: body.hasar_durumu || "Hatasız",
       tramer_tutari: Number(body.tramer_tutari) || 0,
-      degisen_boyali_detay: body.degisen_boyali_detay || "Değişen ve boyalı parça bulunmamaktadır.",
+      degisen_boyali_detay: body.degisen_boyali_detay || "Değişen ve boyalı parça yok",
       yakit_tuketimi_ortalama: Number(body.yakit_tuketimi_ortalama) || 5.8,
       bakim_parca_maliyeti: body.bakim_parca_maliyeti || "Orta",
       sehir: body.sehir || "İstanbul",
@@ -53,13 +85,15 @@ export async function POST(req: Request) {
       aciklama: body.aciklama || "Kullanıcı tarafından eklenen güncel ilan."
     };
 
-    runtimeCars = [newCar, ...runtimeCars];
-    return NextResponse.json({ mesaj: "İlan başarıyla eklendi.", arac: newCar });
+    const current = await loadCars();
+    const updated = [newCar, ...current];
+    await saveCars(updated);
+
+    return NextResponse.json({ mesaj: "İlan kalıcı olarak eklendi.", arac: newCar });
   } catch (e: any) {
     return NextResponse.json({ detail: e?.message || "Araç eklenemedi." }, { status: 400 });
   }
 }
-
 
 export async function DELETE(req: Request) {
   try {
@@ -72,8 +106,12 @@ export async function DELETE(req: Request) {
     if (!id) {
       return NextResponse.json({ detail: "Silinecek araç ID bulunamadı." }, { status: 400 });
     }
-    runtimeCars = runtimeCars.filter((c) => Number(c.id) !== id);
-    return NextResponse.json({ mesaj: "İlan başarıyla silindi.", id });
+
+    const current = await loadCars();
+    const updated = current.filter((c) => Number(c.id) !== id);
+    await saveCars(updated);
+
+    return NextResponse.json({ mesaj: "İlan kalıcı olarak silindi.", id });
   } catch (e: any) {
     return NextResponse.json({ detail: e?.message || "Araç silinemedi." }, { status: 400 });
   }
