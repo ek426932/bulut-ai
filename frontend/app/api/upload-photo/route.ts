@@ -1,6 +1,11 @@
+import { isServerAdmin } from "@/lib/adminAuth";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
+  if (!(await isServerAdmin())) {
+    return NextResponse.json({ detail: "Fotoğraf yüklemek veya değiştirmek için yönetici girişi gereklidir." }, { status: 401 });
+  }
+
   try {
     const fd = await req.formData();
     let file: File | null = null;

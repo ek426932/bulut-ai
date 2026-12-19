@@ -372,6 +372,7 @@ export default function Home() {
   };
 
   const handleModelPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!isAdmin) { showToast("Fotoğraf değiştirmek için yönetici girişi yapmalısınız.", "error"); return; }
     const file = e.target.files?.[0];
     if (!file || !selectedCarModal) return;
 
