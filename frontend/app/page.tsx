@@ -225,7 +225,7 @@ export default function Home() {
     const filtered = cars.filter((c) => {
       if (detailFilters.search.trim()) {
         const q = detailFilters.search.toLowerCase();
-        const hay = `${c.marka} ${c.model} ${c.paket || ""} ${c.sehir || ""}`.toLowerCase();
+        const hay = `${c.marka} ${c.model} ${c.paket || ""} ${(c as any).sehir || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (detailFilters.minPrice && c.fiyat < Number(detailFilters.minPrice)) return false;
@@ -834,8 +834,7 @@ export default function Home() {
           </div>
         </div>
 
-        {loading ? (
-          <FilterPanel
+        <FilterPanel
           filters={detailFilters}
           onChange={setDetailFilters}
           onReset={() => setDetailFilters(INITIAL_FILTERS)}
@@ -843,7 +842,9 @@ export default function Home() {
           isOpen={showFilterPanel}
           onToggle={() => setShowFilterPanel((v) => !v)}
         />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div
                 key={n}
