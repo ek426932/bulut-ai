@@ -1674,6 +1674,38 @@ export default function Home() {
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
                 />
               </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Yakıt Tipi *</label>
+                <select
+                  value={newCarForm.yakit}
+                  onChange={(e) =>
+                    setNewCarForm({ ...newCarForm, yakit: e.target.value })
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value="Benzin">Benzin</option>
+                  <option value="Dizel">Dizel</option>
+                  <option value="Benzin & LPG">Benzin & LPG</option>
+                  <option value="LPG">LPG</option>
+                  <option value="Hibrit">Hibrit</option>
+                  <option value="Elektrik">Elektrik</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Vites *</label>
+                <select
+                  value={newCarForm.vites || "Otomatik"}
+                  onChange={(e) =>
+                    setNewCarForm({ ...newCarForm, vites: e.target.value })
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value="Otomatik">Otomatik</option>
+                  <option value="Manuel">Manuel</option>
+                  <option value="Yarı Otomatik">Yarı Otomatik</option>
+                </select>
+              </div>
+
             </div>
 
             <div className="text-xs">
