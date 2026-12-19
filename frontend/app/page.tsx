@@ -241,7 +241,45 @@ export default function Home() {
   };
 
   
-  const handleDeleteCar = async (carId: number, e?: React.MouseEvent) => {
+    const [editingCar, setEditingCar] = useState<CarItem | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const handleUpdateCar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAdmin) {
+      showToast("İlan düzenlemek için yönetici girişi yapmalısınız.", "error");
+      return;
+    }
+    if (!editingCar) return;
+    setSavingEdit(true);
+    try {
+      const res = await fetch("/api/cars", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editingCar),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || "İlan güncellenemedi.", "error");
+        return;
+      }
+      const updatedCar: CarItem = data.arac || editingCar;
+      setAllCars((prev) =>
+        prev.map((c) => (c.id === updatedCar.id ? { ...c, ...updatedCar } : c))
+      );
+      if (selectedCarModal && selectedCarModal.id === updatedCar.id) {
+        setSelectedCarModal({ ...selectedCarModal, ...updatedCar });
+      }
+      setEditingCar(null);
+      showToast("İlan başarıyla güncellendi.", "success");
+    } catch {
+      showToast("Sunucuya bağlanılamadı.", "error");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+const handleDeleteCar = async (carId: number, e?: React.MouseEvent) => {
     if (!isAdmin) { showToast("İlan silmek için yönetici girişi yapmalısınız.", "error"); return; }
     if (e) e.stopPropagation();
     if (!window.confirm("Bu araç ilanını silmek istediğinize emin misiniz?")) return;
@@ -1517,14 +1555,23 @@ export default function Home() {
                   <h3 className="text-2xl font-extrabold text-white">
                     {selectedCarModal.marka} {selectedCarModal.model}
                 {isAdmin && (
-<button
-                  type="button"
-                  onClick={() => handleDeleteCar(selectedCarModal.id)}
-                  className="ml-3 px-3 py-1 rounded-lg text-xs font-semibold bg-red-600/20 text-red-400 border border-red-500/40 hover:bg-red-600 hover:text-white transition"
-                >
-                  İlanı Sil
-                </button>
-)}{" "}
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCar(selectedCarModal.id)}
+                      className="ml-3 px-3 py-1 rounded-lg text-xs font-semibold bg-red-600/20 text-red-400 border border-red-500/40 hover:bg-red-600 hover:text-white transition cursor-pointer"
+                    >
+                      İlanı Sil
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCar({ ...selectedCarModal })}
+                      className="ml-2 px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/40 hover:bg-blue-600 hover:text-white transition cursor-pointer"
+                    >
+                      İlanı Düzenle
+                    </button>
+                  </>
+                )}{" "}
                     {selectedCarModal.paket}
                   </h3>
                 </div>
@@ -1951,7 +1998,160 @@ export default function Home() {
         </div>
       )}
 
-          <ToastContainer
+          
+      {editingCar && isAdmin && (
+        <div className="fixed inset-0 z-[60] flex items-start sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto py-6">
+          <form
+            onSubmit={handleUpdateCar}
+            className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-white">
+                İlanı Düzenle: {editingCar.marka} {editingCar.model}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingCar(null)}
+                className="text-slate-400 hover:text-white text-xl leading-none cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1">Marka *</label>
+                <input
+                  required
+                  type="text"
+                  value={editingCar.marka}
+                  onChange={(e) => setEditingCar({ ...editingCar, marka: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Model *</label>
+                <input
+                  required
+                  type="text"
+                  value={editingCar.model}
+                  onChange={(e) => setEditingCar({ ...editingCar, model: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Paket</label>
+                <input
+                  type="text"
+                  value={editingCar.paket || ""}
+                  onChange={(e) => setEditingCar({ ...editingCar, paket: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Yıl *</label>
+                <input
+                  required
+                  type="number"
+                  value={editingCar.yil}
+                  onChange={(e) => setEditingCar({ ...editingCar, yil: Number(e.target.value) })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Fiyat (TL) *</label>
+                <input
+                  required
+                  type="number"
+                  value={editingCar.fiyat}
+                  onChange={(e) => setEditingCar({ ...editingCar, fiyat: Number(e.target.value) })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Kilometre *</label>
+                <input
+                  required
+                  type="number"
+                  value={editingCar.kilometre}
+                  onChange={(e) =>
+                    setEditingCar({ ...editingCar, kilometre: Number(e.target.value) })
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Yakıt Tipi *</label>
+                <select
+                  value={editingCar.yakit}
+                  onChange={(e) => setEditingCar({ ...editingCar, yakit: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value="Benzin">Benzin</option>
+                  <option value="Dizel">Dizel</option>
+                  <option value="Benzin & LPG">Benzin & LPG</option>
+                  <option value="LPG">LPG</option>
+                  <option value="Hibrit">Hibrit</option>
+                  <option value="Elektrik">Elektrik</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Vites *</label>
+                <select
+                  value={editingCar.vites || "Otomatik"}
+                  onChange={(e) => setEditingCar({ ...editingCar, vites: e.target.value })}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value="Otomatik">Otomatik</option>
+                  <option value="Manuel">Manuel</option>
+                  <option value="Yarı Otomatik">Yarı Otomatik</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Tramer Tutarı (TL)</label>
+                <input
+                  type="number"
+                  value={editingCar.tramer_tutari || 0}
+                  onChange={(e) =>
+                    setEditingCar({ ...editingCar, tramer_tutari: Number(e.target.value) })
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Hasar Durumu</label>
+                <input
+                  type="text"
+                  value={editingCar.hasar_durumu || ""}
+                  onChange={(e) =>
+                    setEditingCar({ ...editingCar, hasar_durumu: e.target.value })
+                  }
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditingCar(null)}
+                className="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer"
+              >
+                İptal
+              </button>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-50 cursor-pointer"
+              >
+                {savingEdit ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <ToastContainer
         toasts={toasts}
         onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
       />

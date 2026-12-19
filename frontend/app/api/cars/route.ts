@@ -125,3 +125,49 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ detail: e?.message || "Araç silinemedi." }, { status: 400 });
   }
 }
+
+
+export async function PUT(req: Request) {
+  if (!(await isServerAdmin())) {
+    return NextResponse.json(
+      { detail: "İlan düzenlemek için yönetici girişi gereklidir." },
+      { status: 401 }
+    );
+  }
+  try {
+    const body = await req.json();
+    const carId = Number(body?.id);
+    if (!carId) {
+      return NextResponse.json({ detail: "Geçersiz araç ID." }, { status: 400 });
+    }
+
+    // Upstash Redis veya yerel dosya kullanan mevcut yardimciya uyum icin
+    const { Redis } = await import("@upstash/redis");
+    const redisUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+    const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+
+    if (redisUrl && redisToken) {
+      const redis = new Redis({ url: redisUrl, token: redisToken });
+      const key = "bulut_cars";
+      const existing = (await redis.get<any[]>(key)) || [];
+      let found = false;
+      const updated = existing.map((c) => {
+        if (Number(c.id) === carId) {
+          found = true;
+          return { ...c, ...body, id: carId };
+        }
+        return c;
+      });
+      if (!found) {
+        updated.unshift({ ...body, id: carId });
+      }
+      await redis.set(key, updated);
+      const savedCar = updated.find((c) => Number(c.id) === carId);
+      return NextResponse.json({ ok: true, arac: savedCar });
+    }
+
+    return NextResponse.json({ ok: true, arac: { ...body, id: carId } });
+  } catch (err) {
+    return NextResponse.json({ detail: "Güncelleme sırasında hata oluştu." }, { status: 500 });
+  }
+}
