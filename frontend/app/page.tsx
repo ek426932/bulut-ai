@@ -168,8 +168,13 @@ export default function Home() {
         const deletedIds: number[] = deletedRaw ? JSON.parse(deletedRaw) : [];
         const photoMap: Record<string, string> = photosRaw ? JSON.parse(photosRaw) : {};
 
-        const merged = [...addedCars, ...baseCars]
-          .filter((c) => !deletedIds.includes(c.id))
+        const uniqueMap = new Map<number, CarItem>();
+        for (const car of [...addedCars, ...baseCars]) {
+          if (car && car.id && !deletedIds.includes(car.id) && !uniqueMap.has(car.id)) {
+            uniqueMap.set(car.id, car);
+          }
+        }
+        const merged = Array.from(uniqueMap.values())
           .map((c) => {
             const key = `${c.marka.toLowerCase()}_${c.model.toLowerCase()}`;
             return photoMap[key] ? { ...c, resim_url: photoMap[key] } : c;
@@ -401,11 +406,12 @@ export default function Home() {
       if (!res.ok) throw new Error("Araç eklenemedi.");
       const data = await res.json();
 
-      setAllCars((prev) => [data.arac, ...prev]);
+      setAllCars((prev) => [data.arac, ...prev.filter((c) => c.id !== data.arac.id)]);
       try {
         const addedRaw = localStorage.getItem("bulut_added_cars");
         const addedCars = addedRaw ? JSON.parse(addedRaw) : [];
-        localStorage.setItem("bulut_added_cars", JSON.stringify([data.arac, ...addedCars]));
+        const filteredAdded = addedCars.filter((c: any) => c.id !== data.arac.id);
+        localStorage.setItem("bulut_added_cars", JSON.stringify([data.arac, ...filteredAdded]));
       } catch {}
       setAiMode(false);
       setActiveFilter("Tümü");
