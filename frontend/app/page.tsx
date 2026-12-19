@@ -104,6 +104,46 @@ export default function Home() {
   const [activeFilter, setActiveFilter] = useState("Tümü");
   const [detailFilters, setDetailFilters] = useState<FilterState>(INITIAL_FILTERS);
   const [showFilterPanel, setShowFilterPanel] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminError, setAdminError] = useState("");
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("bulut_is_admin") === "1") {
+        setIsAdmin(true);
+      }
+    } catch {}
+  }, []);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdminError("");
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: adminPassword }),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setIsAdmin(true);
+        localStorage.setItem("bulut_is_admin", "1");
+        setShowAdminModal(false);
+        setAdminPassword("");
+      } else {
+        setAdminError(data.detail || "Şifre hatalı.");
+      }
+    } catch {
+      setAdminError("Sunucuya bağlanılamadı.");
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdmin(false);
+    localStorage.removeItem("bulut_is_admin");
+  };
   const [visibleCount, setVisibleCount] = useState(24);
   const [compareList, setCompareList] = useState<CarItem[]>([]);
   const [annualKm, setAnnualKm] = useState<number>(15000);
@@ -647,6 +687,24 @@ export default function Home() {
               {allCars.length} İlan Aktif
             </div>
 
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={handleAdminLogout}
+                className="px-3 py-2 rounded-xl text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/30 transition cursor-pointer"
+              >
+                Yönetici Çıkış
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowAdminModal(true)}
+                className="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition cursor-pointer"
+              >
+                Yönetici Girişi
+              </button>
+            )}
+            {isAdmin && (
             <button
               onClick={() => setShowAddModal(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/20 transition cursor-pointer"
@@ -654,6 +712,7 @@ export default function Home() {
               <Plus className="w-4 h-4" />
               Yeni Araç Ekle
             </button>
+            )}
           </div>
         </div>
       </header>
@@ -1029,7 +1088,8 @@ export default function Home() {
                           </>
                         )}
                       </button>
-                    <button
+                    {isAdmin && (
+                        <button
                       type="button"
                       onClick={(e) => handleDeleteCar(car.id, e)}
                       title="İlanı Sil"
@@ -1037,6 +1097,7 @@ export default function Home() {
                     >
                       Sil
                     </button>
+                        )}
                     </div>
                   </div>
                 );
@@ -1828,6 +1889,51 @@ export default function Home() {
           </form>
         </div>
       )}
+    
+      {showAdminModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <form
+            onSubmit={handleAdminLogin}
+            className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl"
+          >
+            <h3 className="text-lg font-bold text-white mb-1">Yönetici Girişi</h3>
+            <p className="text-xs text-slate-400 mb-4">
+              İlan eklemek ve silmek için yönetici şifrenizi girin.
+            </p>
+            <input
+              type="password"
+              placeholder="Yönetici Şifresi"
+              value={adminPassword}
+              onChange={(e) => setAdminPassword(e.target.value)}
+              autoFocus
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white mb-3 focus:outline-none focus:border-blue-500"
+            />
+            {adminError && (
+              <p className="text-xs text-rose-400 mb-3">{adminError}</p>
+            )}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAdminModal(false);
+                  setAdminError("");
+                  setAdminPassword("");
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer"
+              >
+                İptal
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white hover:bg-blue-500 cursor-pointer"
+              >
+                Giriş Yap
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
     </div>
   );
 }
