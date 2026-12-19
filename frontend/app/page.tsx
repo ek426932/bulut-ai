@@ -242,6 +242,7 @@ export default function Home() {
 
   
   const handleDeleteCar = async (carId: number, e?: React.MouseEvent) => {
+    if (!isAdmin) { showToast("İlan silmek için yönetici girişi yapmalısınız.", "error"); return; }
     if (e) e.stopPropagation();
     if (!window.confirm("Bu araç ilanını silmek istediğinize emin misiniz?")) return;
 
@@ -1478,7 +1479,8 @@ export default function Home() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/30 to-black/30" />
 
-              <div className="absolute top-4 left-4">
+              {isAdmin && (
+<div className="absolute top-4 left-4">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1497,6 +1499,7 @@ export default function Home() {
                     : `Tüm ${selectedCarModal.marka} ${selectedCarModal.model} Fotoğrafını Değiştir`}
                 </button>
               </div>
+)}
 
               <button
                 onClick={() => setSelectedCarModal(null)}
@@ -1513,13 +1516,15 @@ export default function Home() {
                   </span>
                   <h3 className="text-2xl font-extrabold text-white">
                     {selectedCarModal.marka} {selectedCarModal.model}
-                <button
+                {isAdmin && (
+<button
                   type="button"
                   onClick={() => handleDeleteCar(selectedCarModal.id)}
                   className="ml-3 px-3 py-1 rounded-lg text-xs font-semibold bg-red-600/20 text-red-400 border border-red-500/40 hover:bg-red-600 hover:text-white transition"
                 >
                   İlanı Sil
-                </button>{" "}
+                </button>
+)}{" "}
                     {selectedCarModal.paket}
                   </h3>
                 </div>
