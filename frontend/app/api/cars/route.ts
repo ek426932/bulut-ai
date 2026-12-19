@@ -3,6 +3,21 @@ import { NextResponse } from "next/server";
 import { Redis } from "@upstash/redis";
 
 const REDIS_KEY = "bulut_ai_cars";
+import fs from "fs";
+import path from "path";
+
+function loadDefaultCars(): any[] {
+  try {
+    const filePath = path.join(process.cwd(), "data", "cars.json");
+    if (!fs.existsSync(filePath)) return [];
+    const raw = fs.readFileSync(filePath, "utf-8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.araclar) ? parsed.araclar : []);
+  } catch {
+    return [];
+  }
+}
+
 
 function getRedis() {
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -33,7 +48,20 @@ async function saveCars(cars: any[]): Promise<void> {
 
 export async function GET() {
   try {
-    const araclar = await loadCars();
+    const redisCars = await loadCars();
+    const defaultCars = loadDefaultCars();
+
+    // Redis'teki (eklenen/duzenlenen) araclar oncelikli olacak sekilde ID bazli tekillestir
+    const map = new Map<number, any>();
+    for (const c of redisCars) {
+      if (c && c.id != null) map.set(Number(c.id), c);
+    }
+    for (const c of defaultCars) {
+      if (c && c.id != null && !map.has(Number(c.id))) {
+        map.set(Number(c.id), c);
+      }
+    }
+    const araclar = Array.from(map.values());
     return NextResponse.json({ araclar, toplam: araclar.length });
   } catch (e: any) {
     return NextResponse.json({ araclar: [], toplam: 0, detail: e?.message });
@@ -148,7 +176,7 @@ export async function PUT(req: Request) {
 
     if (redisUrl && redisToken) {
       const redis = new Redis({ url: redisUrl, token: redisToken });
-      const key = "bulut_cars";
+      const key = REDIS_KEY;
       const existing = (await redis.get<any[]>(key)) || [];
       let found = false;
       const updated = existing.map((c) => {
