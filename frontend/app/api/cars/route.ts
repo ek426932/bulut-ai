@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import carsData from "@/data/cars.json";
 
-let runtimeCars: any[] = [...(carsData as any[])];
+let runtimeCars: any[] = [];
 
 export async function GET() {
   return NextResponse.json({ araclar: runtimeCars, toplam: runtimeCars.length });
