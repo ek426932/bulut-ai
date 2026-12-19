@@ -81,6 +81,7 @@ const FUEL_UNIT_PRICES: Record<string, number> = {
   Hibrit: 46,
   LPG: 25,
   Elektrik: 8.5, // TL / kWh ortalama
+  "Benzin & LPG": 28,
 };
 
 const ANNUAL_MAINTENANCE_BASE: Record<string, number> = {

@@ -133,9 +133,10 @@ export default function FilterPanel({
               <option value="Tümü">Tümü</option>
               <option value="Benzin">Benzin</option>
               <option value="Dizel">Dizel</option>
+              <option value="Benzin & LPG">Benzin & LPG</option>
+              <option value="LPG">LPG</option>
               <option value="Hibrit">Hibrit</option>
               <option value="Elektrik">Elektrik</option>
-              <option value="LPG">LPG</option>
             </select>
           </div>
 
