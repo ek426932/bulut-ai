@@ -279,6 +279,36 @@ export default function Home() {
     }
   };
 
+  const handleCopyCarLink = async (car: CarItem) => {
+    const url = `${window.location.origin}/?arac=${car.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("İlan linki kopyalandı!", "success");
+    } catch {
+      showToast("Link kopyalanamadı.", "error");
+    }
+  };
+
+  const handleShareCarWhatsApp = (car: CarItem) => {
+    const url = `${window.location.origin}/?arac=${car.id}`;
+    const text = `${car.yil} ${car.marka} ${car.model}${car.paket ? " " + car.paket : ""} - ${car.fiyat.toLocaleString("tr-TR")} TL (${car.kilometre.toLocaleString("tr-TR")} km)\n${url}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  };
+
+  // Paylasilan /?arac=ID linkiyle gelindiginde ilgili ilanin detayini otomatik ac
+  useEffect(() => {
+    if (allCars.length === 0) return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const aracId = params.get("arac");
+      if (!aracId) return;
+      const found = allCars.find((c) => String(c.id) === aracId);
+      if (found) {
+        setSelectedCarModal(found);
+      }
+    } catch {}
+  }, [allCars]);
+
 const handleDeleteCar = async (carId: number, e?: React.MouseEvent) => {
     if (!isAdmin) { showToast("İlan silmek için yönetici girişi yapmalısınız.", "error"); return; }
     if (e) e.stopPropagation();
@@ -1572,6 +1602,20 @@ const handleDeleteCar = async (carId: number, e?: React.MouseEvent) => {
                     </button>
                   </>
                 )}{" "}
+                                    <button
+                  type="button"
+                  onClick={() => handleCopyCarLink(selectedCarModal)}
+                  className="ml-2 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition cursor-pointer"
+                >
+                  Link Kopyala
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleShareCarWhatsApp(selectedCarModal)}
+                  className="ml-2 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600 hover:text-white transition cursor-pointer"
+                >
+                  WhatsApp
+                </button>
                     {selectedCarModal.paket}
                   </h3>
                 </div>
