@@ -130,6 +130,13 @@ export default function Home() {
     kronik_sorunlar: "Bilinen kronik sorunu yoktur.",
   });
   const [newCarFile, setNewCarFile] = useState<File | null>(null);
+  const [newCarMotorHacmi, setNewCarMotorHacmi] = useState("1.5");
+  const [newCarBeygir, setNewCarBeygir] = useState("130");
+  const [newCarTuketim, setNewCarTuketim] = useState("5.8");
+  const [newCarTramer, setNewCarTramer] = useState("0");
+  const [newCarHasar, setNewCarHasar] = useState("Hatasız");
+  const [newCarDetay, setNewCarDetay] = useState("Değişen ve boyalı parça yok");
+  const [newCarBakim, setNewCarBakim] = useState("Orta");
   const [savingNewCar, setSavingNewCar] = useState(false);
 
   const recognitionRef = useRef<any>(null);
@@ -342,6 +349,14 @@ export default function Home() {
       if (newCarFile) {
         formData.append("file", newCarFile);
       }
+
+            formData.append("motor_hacmi", newCarMotorHacmi);
+      formData.append("beygir_gucu", newCarBeygir);
+      formData.append("yakit_tuketimi_ortalama", newCarTuketim);
+      formData.append("tramer_tutari", newCarTramer);
+      formData.append("hasar_durumu", newCarHasar);
+      formData.append("degisen_boyali_detay", newCarDetay);
+      formData.append("bakim_parca_maliyeti", newCarBakim);
 
       const res = await fetch(`${API_BASE_URL}/api/cars`, {
         method: "POST",
@@ -1622,7 +1637,85 @@ export default function Home() {
                 onChange={(e) => setNewCarFile(e.target.files?.[0] || null)}
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300"
               />
-            </div>
+            
+              <div>
+                <label className="text-slate-400 block mb-1">Motor Hacmi</label>
+                <input
+                  type="text"
+                  placeholder="Örn: 1.5"
+                  value={newCarMotorHacmi}
+                  onChange={(e) => setNewCarMotorHacmi(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Beygir Gücü (HP)</label>
+                <input
+                  type="number"
+                  placeholder="Örn: 130"
+                  value={newCarBeygir}
+                  onChange={(e) => setNewCarBeygir(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Ort. Yakıt Tüketimi (lt/100km)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  placeholder="Örn: 5.8"
+                  value={newCarTuketim}
+                  onChange={(e) => setNewCarTuketim(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Tramer Tutarı (TL)</label>
+                <input
+                  type="number"
+                  placeholder="Örn: 0"
+                  value={newCarTramer}
+                  onChange={(e) => setNewCarTramer(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Hasar Durumu</label>
+                <select
+                  value={newCarHasar}
+                  onChange={(e) => setNewCarHasar(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value="Hatasız">Hatasız</option>
+                  <option value="Boyalı">Boyalı</option>
+                  <option value="Değişenli">Değişenli</option>
+                  <option value="Lokal Boyalı">Lokal Boyalı</option>
+                  <option value="Ağır Hasar Kayıtlı">Ağır Hasar Kayıtlı</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-slate-400 block mb-1">Bakım / Parça Maliyeti</label>
+                <select
+                  value={newCarBakim}
+                  onChange={(e) => setNewCarBakim(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                >
+                  <option value="Düşük">Düşük</option>
+                  <option value="Orta">Orta</option>
+                  <option value="Yüksek">Yüksek</option>
+                </select>
+              </div>
+              <div className="col-span-2">
+                <label className="text-slate-400 block mb-1">Değişen / Boyalı Detay</label>
+                <input
+                  type="text"
+                  placeholder="Örn: Sağ ön çamurluk lokal boyalı, değişen yok"
+                  value={newCarDetay}
+                  onChange={(e) => setNewCarDetay(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+</div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
